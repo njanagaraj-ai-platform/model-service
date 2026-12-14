@@ -100,8 +100,20 @@ def test_predict_returns_the_class(client, model):
         [[256] * 28] * 28,
         [[-1] * 28] * 28,
         [[0.5] * 28] * 28,
+        [[1.0] * 28] * 28,
+        [[True] * 28] * 28,
+        [["128"] * 28] * 28,
     ],
-    ids=["27 rows", "27 columns", "pixel over 255", "negative pixel", "fraction"],
+    ids=[
+        "27 rows",
+        "27 columns",
+        "pixel over 255",
+        "negative pixel",
+        "fraction",
+        "whole float",
+        "boolean",
+        "string",
+    ],
 )
 def test_predict_rejects_a_bad_image(client, model, image):
     assert client.post("/predict", json={"image": image}).status_code == 422
@@ -254,3 +266,47 @@ def test_load_latest_takes_the_newest_version(monkeypatch, tmp_path):
 
     assert version == 2
     assert model(torch.zeros(1, 1)).item() == 1.0
+
+
+def test_metrics_group_unknown_methods_under_other(client, model):
+    before = count("other", "404", "OTHER")
+
+    client.request("BOGUS", "/no-such-page")
+
+    assert count("other", "404", "OTHER") == before + 1
+    assert count("other", "404", "BOGUS") == 0
+
+
+def test_load_latest_ignores_versions_that_are_not_ready(monkeypatch):
+    class FakeVersion:
+        def __init__(self, version, status):
+            self.version = str(version)
+            self.status = status
+
+    loaded = []
+
+    class FakeClient:
+        def __init__(self, versions):
+            self._versions = versions
+
+        def search_model_versions(self, _filter):
+            return self._versions
+
+    monkeypatch.setattr(service.mlflow.pytorch, "load_model", lambda uri: (loaded.append(uri), "model")[1])
+
+    monkeypatch.setattr(
+        service,
+        "MlflowClient",
+        lambda: FakeClient([FakeVersion(1, "READY"), FakeVersion(2, "FAILED_REGISTRATION")]),
+    )
+    model, version = service.load_latest()
+    assert (model, version) == ("model", 1)
+    assert loaded == [f"models:/{service.NAME}/1"]
+
+    monkeypatch.setattr(
+        service,
+        "MlflowClient",
+        lambda: FakeClient([FakeVersion(1, "PENDING_REGISTRATION")]),
+    )
+    with pytest.raises(LookupError):
+        service.load_latest()
