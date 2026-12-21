@@ -12,7 +12,7 @@ dependencies = [
     "pyjwt[crypto]==2.15.1",
     # Keep the same version as training. MLflow saves the model with torch.export, and a newer torch may not load it.
     "torch==2.15.0",
-    "uvicorn==0.55.0",
+    "uvicorn==0.56.0",
 ]
 
 # Take torch from PyTorch's CPU-only index. Its Linux builds on PyPI pull in several GB of CUDA libraries:
