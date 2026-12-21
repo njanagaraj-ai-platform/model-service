@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Serve the latest Fashion-MNIST model from MLflow over HTTP"
 requires-python = ">=3.15"
 dependencies = [
-    "fastapi==0.165.2",
+    "fastapi==0.168.0",
     "mlflow-skinny==3.18.0",
     # mlflow-skinny leaves out pandas, which mlflow.pytorch imports.
     "pandas==3.1.2",
