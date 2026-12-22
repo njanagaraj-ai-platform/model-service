@@ -21,6 +21,9 @@ services:
       # The service retries a failed load every 5 seconds and logs why. MLflow's own retries would hide the error for
       # about 4 minutes first.
       MLFLOW_HTTP_REQUEST_MAX_RETRIES: "0"
+      # MLflow has no sign-in, so anything that reaches it can register a model. By default, loading a model can run
+      # code that the model brings along. This refuses such a model. Training saves models that need no code.
+      MLFLOW_ALLOW_MODEL_CODE_EXECUTION: "false"
     # No ports. nginx and Prometheus reach the service at model-service:8000 over the platform network.
     networks: [platform]
 
